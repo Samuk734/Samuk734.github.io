@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Samuk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --neon:  #b44fff;
+      --neon2: #00f0ff;
+      --bg:    #04010a;
+      --card:  rgba(15, 5, 30, 0.88);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: #fff;
+      font-family: 'Share Tech Mono', monospace;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── BG EFFECTS ── */
+    #canvas {
+      position: fixed; inset: 0;
+      z-index: 0; pointer-events: none;
+    }
+    .scanlines {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
+      background: repeating-linear-gradient(0deg, transparent, transparent 2px,
+        rgba(0,0,0,0.12) 2px, rgba(0,0,0,0.12) 4px);
+    }
+    .grid-bg {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      background-image:
+        linear-gradient(rgba(180,79,255,0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(180,79,255,0.06) 1px, transparent 1px);
+      background-size: 50px 50px;
+    }
+
+    /* ── NAVBAR ── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0;
+      z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 40px;
+      height: 60px;
+      background: rgba(4,1,10,0.7);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid rgba(180,79,255,0.2);
+    }
+    .nav-logo {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900; font-size: 1rem;
+      letter-spacing: 4px;
+      background: linear-gradient(90deg, var(--neon), var(--neon2));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .nav-links {
+      display: flex; gap: 8px;
+      list-style: none;
+    }
+    .nav-links a {
+      text-decoration: none;
+      font-size: 0.7rem;
+      letter-spacing: 2px;
+      color: rgba(255,255,255,0.45);
+      padding: 7px 16px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      transition: all 0.25s;
+      text-transform: uppercase;
+    }
+    .nav-links a:hover,
+    .nav-links a.active {
+      color: #fff;
+      border-color: rgba(180,79,255,0.5);
+      background: rgba(180,79,255,0.1);
+      text-shadow: 0 0 12px var(--neon);
+    }
+
+    /* ── SECTIONS ── */
+    section {
+      position: relative; z-index: 2;
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 100px 20px 60px;
+    }
+
+    /* ── SECTION TITLES ── */
+    .section-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.65rem;
+      letter-spacing: 5px;
+      color: var(--neon2);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      opacity: 0.7;
+    }
+    .section-heading {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 2.2rem;
+      font-weight: 900;
+      background: linear-gradient(90deg, #fff 40%, var(--neon));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 48px;
+      text-align: center;
+    }
+
+    /* ────────────────── HERO ────────────────── */
+    #home { justify-content: center; }
+
+    .card {
+      position: relative; z-index: 10;
+      background: var(--card);
+      border: 1px solid rgba(180,79,255,0.4);
+      border-radius: 18px;
+      max-width: 460px; width: 100%;
+      text-align: center;
+      backdrop-filter: blur(20px);
+      box-shadow:
+        0 0 50px rgba(180,79,255,0.2),
+        0 0 100px rgba(180,79,255,0.08),
+        inset 0 0 30px rgba(180,79,255,0.04);
+      animation: fadeUp 0.9s ease forwards;
+      overflow: hidden;
+    }
+    @keyframes fadeUp {
+      from { opacity:0; transform: translateY(40px); }
+      to   { opacity:1; transform: translateY(0); }
+    }
+    .card::before {
+      content:''; position:absolute; top:-1px; left:-1px;
+      width:22px; height:22px;
+      border: 2px solid var(--neon2); border-right:0; border-bottom:0;
+      border-radius: 4px 0 0 0;
+    }
+    .card::after {
+      content:''; position:absolute; bottom:-1px; right:-1px;
+      width:22px; height:22px;
+      border: 2px solid var(--neon2); border-left:0; border-top:0;
+      border-radius: 0 0 4px 0;
+    }
+
+    /* banner */
+    .banner {
+      width:100%; height:130px; object-fit:cover; display:block;
+      mask-image: linear-gradient(to bottom, black 50%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, black 50%, transparent 100%);
+    }
+
+    .card-body { padding: 0 40px 40px; }
+
+    /* avatar */
+    .avatar-wrap {
+      position:relative; display:inline-block;
+      margin-top:-58px; margin-bottom:14px;
+    }
+    .avatar-ring {
+      width:110px; height:110px; border-radius:50%;
+      padding:4px;
+      background: linear-gradient(var(--bg), var(--bg)) padding-box,
+                  linear-gradient(135deg, var(--neon), var(--neon2)) border-box;
+      border: 2px solid transparent;
+      animation: hueShift 4s linear infinite;
+    }
+    @keyframes hueShift {
+      from { filter: hue-rotate(0deg); }
+      to   { filter: hue-rotate(360deg); }
+    }
+    .avatar-ring img {
+      width:100%; height:100%; border-radius:50%;
+      object-fit:cover; display:block;
+    }
+    .status-dot {
+      position:absolute; bottom:7px; right:7px;
+      width:16px; height:16px;
+      background:#23a55a; border-radius:50%;
+      border:3px solid var(--bg);
+      box-shadow: 0 0 10px #23a55a;
+    }
+
+    /* name */
+    .name {
+      font-family:'Orbitron', sans-serif;
+      font-size:1.9rem; font-weight:900; letter-spacing:4px;
+      background: linear-gradient(90deg, var(--neon), var(--neon2));
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+      background-clip:text;
+      animation: glitch 6s infinite;
+    }
+    @keyframes glitch {
+      0%,93%,100% { transform:translate(0); filter:none; }
+      94% { transform:translate(-2px,0); filter: drop-shadow(2px 0 var(--neon2)); }
+      95% { transform:translate(2px,0);  filter: drop-shadow(-2px 0 var(--neon)); }
+      96% { transform:translate(0); }
+    }
+    .tag {
+      font-size:0.7rem; color:rgba(255,255,255,0.3);
+      letter-spacing:3px; margin-top:4px; margin-bottom:10px;
+    }
+    .bio {
+      font-size:0.7rem; color:rgba(255,255,255,0.45);
+      font-style:italic; line-height:1.6;
+      background:rgba(255,255,255,0.04);
+      border-left:2px solid var(--neon);
+      border-radius:0 6px 6px 0;
+      padding:8px 12px; margin-bottom:20px;
+      text-align:left;
+    }
+
+    .divider {
+      width:100%; height:1px; margin:20px 0;
+      background: linear-gradient(90deg, transparent, var(--neon), var(--neon2), transparent);
+      opacity:0.4;
+    }
+
+    /* discord btn */
+    .discord-btn {
+      display:inline-flex; align-items:center; gap:10px;
+      background: linear-gradient(135deg, #5865F2, #404EED);
+      color:#fff; text-decoration:none;
+      font-family:'Orbitron',sans-serif; font-size:0.75rem;
+      font-weight:700; letter-spacing:2px;
+      padding:12px 26px; border-radius:8px;
+      border:1px solid rgba(255,255,255,0.12);
+      transition:all 0.3s;
+      box-shadow:0 0 22px rgba(88,101,242,0.4);
+      position:relative; overflow:hidden;
+    }
+    .discord-btn::before {
+      content:''; position:absolute; inset:0;
+      background:linear-gradient(135deg,rgba(255,255,255,0.1),transparent);
+      opacity:0; transition:opacity 0.3s;
+    }
+    .discord-btn:hover::before { opacity:1; }
+    .discord-btn:hover {
+      transform:translateY(-2px);
+      box-shadow:0 0 40px rgba(88,101,242,0.75);
+    }
+
+    /* player */
+    .player {
+      margin-top:22px;
+      background:rgba(255,255,255,0.03);
+      border:1px solid rgba(180,79,255,0.2);
+      border-radius:12px; padding:14px 18px;
+    }
+    .player-top {
+      display:flex; align-items:center; gap:12px; margin-bottom:12px;
+    }
+    .album-art {
+      width:44px; height:44px; border-radius:6px;
+      background:linear-gradient(135deg,#1a0030,#0a001a);
+      border:1px solid rgba(180,79,255,0.3);
+      display:flex; align-items:center; justify-content:center;
+      font-size:1.3rem; flex-shrink:0;
+      animation:spin 8s linear infinite paused;
+    }
+    .album-art.playing { animation-play-state:running; }
+    @keyframes spin { to { transform:rotate(360deg); } }
+    .track-info { flex:1; text-align:left; }
+    .track-name { font-size:0.75rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .track-artist { font-size:0.62rem; color:rgba(255,255,255,0.38); margin-top:2px; }
+    .play-btn {
+      width:36px; height:36px; border-radius:50%;
+      border:none; cursor:pointer; flex-shrink:0;
+      background:linear-gradient(135deg, var(--neon), var(--neon2));
+      display:flex; align-items:center; justify-content:center;
+      transition:all 0.2s; box-shadow:0 0 14px rgba(180,79,255,0.5);
+    }
+    .play-btn:hover { transform:scale(1.12); box-shadow:0 0 26px rgba(180,79,255,0.85); }
+    .progress-wrap { display:flex; align-items:center; gap:8px; }
+    .time { font-size:0.58rem; color:rgba(255,255,255,0.38); min-width:30px; }
+    .time.right { text-align:right; }
+    .progress-bar {
+      flex:1; height:3px; background:rgba(255,255,255,0.1);
+      border-radius:3px; cursor:pointer; position:relative;
+    }
+    .progress-fill {
+      height:100%; width:0%;
+      background:linear-gradient(90deg, var(--neon), var(--neon2));
+      border-radius:3px; transition:width 0.1s linear; position:relative;
+    }
+    .progress-fill::after {
+      content:''; position:absolute; right:-4px; top:-3px;
+      width:9px; height:9px; border-radius:50%;
+      background:#fff; box-shadow:0 0 7px var(--neon);
+    }
+    .vol-wrap { display:flex; align-items:center; gap:6px; margin-top:10px; }
+    .vol-icon { font-size:0.68rem; color:rgba(255,255,255,0.38); }
+    input[type=range] {
+      -webkit-appearance:none; flex:1; height:2px;
+      background:rgba(255,255,255,0.1); border-radius:2px;
+      outline:none; cursor:pointer;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance:none; width:10px; height:10px;
+      border-radius:50%; background:var(--neon); box-shadow:0 0 6px var(--neon);
+    }
+
+    /* ────────────────── CHI SONO ────────────────── */
+    #about { background: radial-gradient(ellipse at top, rgba(180,79,255,0.05) 0%, transparent 60%); }
+
+    .about-grid {
+      display:grid; grid-template-columns:1fr 1fr; gap:20px;
+      max-width:800px; width:100%;
+    }
+    @media(max-width:640px) { .about-grid { grid-template-columns:1fr; } }
+
+    .about-card {
+      background:var(--card);
+      border:1px solid rgba(180,79,255,0.25);
+      border-radius:14px; padding:28px 24px;
+      backdrop-filter:blur(16px);
+      transition:all 0.3s;
+      position:relative; overflow:hidden;
+      opacity:0; transform:translateY(30px);
+      animation:fadeUp 0.7s ease forwards;
+    }
+    .about-card:nth-child(2) { animation-delay:0.1s; }
+    .about-card:nth-child(3) { animation-delay:0.2s; }
+    .about-card:nth-child(4) { animation-delay:0.3s; }
+    .about-card::before {
+      content:''; position:absolute; inset:0;
+      background:linear-gradient(135deg, rgba(180,79,255,0.05), transparent);
+      opacity:0; transition:opacity 0.3s;
+    }
+    .about-card:hover::before { opacity:1; }
+    .about-card:hover {
+      border-color:rgba(180,79,255,0.55);
+      box-shadow:0 0 30px rgba(180,79,255,0.15);
+      transform:translateY(-4px);
+    }
+    .about-card-icon { font-size:1.8rem; margin-bottom:12px; }
+    .about-card-title {
+      font-family:'Orbitron',sans-serif; font-size:0.75rem;
+      font-weight:700; letter-spacing:3px; color:var(--neon2);
+      margin-bottom:10px; text-transform:uppercase;
+    }
+    .about-card-text {
+      font-size:0.75rem; line-height:1.9;
+      color:rgba(255,255,255,0.55);
+    }
+
+    .skills-wrap { margin-top:14px; display:flex; flex-wrap:wrap; gap:6px; }
+    .skill-tag {
+      font-size:0.6rem; letter-spacing:1px;
+      padding:4px 10px; border-radius:20px;
+      border:1px solid rgba(180,79,255,0.35);
+      color:rgba(255,255,255,0.6);
+      background:rgba(180,79,255,0.07);
+      transition:all 0.2s;
+    }
+    .skill-tag:hover {
+      border-color:var(--neon2); color:#fff;
+      background:rgba(0,240,255,0.1);
+    }
+
+    /* stat bar */
+    .stat-row { margin-bottom:14px; }
+    .stat-label {
+      display:flex; justify-content:space-between;
+      font-size:0.62rem; color:rgba(255,255,255,0.5); margin-bottom:5px;
+    }
+    .stat-bar {
+      height:3px; background:rgba(255,255,255,0.08); border-radius:3px; overflow:hidden;
+    }
+    .stat-fill {
+      height:100%; border-radius:3px;
+      background:linear-gradient(90deg, var(--neon), var(--neon2));
+      animation:barGrow 1.2s ease forwards;
+      transform-origin:left;
+    }
+    @keyframes barGrow { from { width:0; } }
+
+    /* ────────────────── PROJECTS ────────────────── */
+    #projects { background: radial-gradient(ellipse at bottom, rgba(0,240,255,0.04) 0%, transparent 60%); }
+
+    .projects-grid {
+      display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));
+      gap:20px; max-width:900px; width:100%;
+    }
+    .proj-card {
+      background:var(--card);
+      border:1px solid rgba(0,240,255,0.2);
+      border-radius:14px; padding:28px 22px;
+      backdrop-filter:blur(16px);
+      transition:all 0.3s; cursor:pointer;
+      position:relative; overflow:hidden;
+      opacity:0; transform:translateY(30px);
+      animation:fadeUp 0.7s ease forwards;
+    }
+    .proj-card:nth-child(2) { animation-delay:0.1s; }
+    .proj-card:nth-child(3) { animation-delay:0.2s; }
+    .proj-card:nth-child(4) { animation-delay:0.3s; }
+    .proj-card::after {
+      content:''; position:absolute; bottom:0; left:0; right:0; height:2px;
+      background:linear-gradient(90deg, var(--neon), var(--neon2));
+      transform:scaleX(0); transform-origin:left; transition:transform 0.3s;
+    }
+    .proj-card:hover::after { transform:scaleX(1); }
+    .proj-card:hover {
+      border-color:rgba(0,240,255,0.5);
+      box-shadow:0 0 35px rgba(0,240,255,0.12);
+      transform:translateY(-6px);
+    }
+    .proj-icon { font-size:2rem; margin-bottom:14px; }
+    .proj-lang {
+      display:inline-block; font-size:0.55rem; letter-spacing:2px;
+      padding:3px 9px; border-radius:20px;
+      border:1px solid rgba(0,240,255,0.3);
+      color:var(--neon2); margin-bottom:12px;
+    }
+    .proj-name {
+      font-family:'Orbitron',sans-serif; font-size:0.85rem;
+      font-weight:700; color:#fff; margin-bottom:10px; letter-spacing:1px;
+    }
+    .proj-desc { font-size:0.7rem; color:rgba(255,255,255,0.45); line-height:1.8; }
+    .proj-links { margin-top:18px; display:flex; gap:8px; }
+    .proj-link {
+      font-size:0.6rem; letter-spacing:1px;
+      padding:6px 14px; border-radius:6px;
+      border:1px solid rgba(180,79,255,0.4);
+      color:rgba(255,255,255,0.6); text-decoration:none;
+      transition:all 0.2s;
+    }
+    .proj-link:hover {
+      border-color:var(--neon); color:#fff;
+      background:rgba(180,79,255,0.12);
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      position:relative; z-index:2;
+      text-align:center; padding:30px;
+      font-size:0.6rem; letter-spacing:3px;
+      color:rgba(255,255,255,0.12);
+      border-top:1px solid rgba(180,79,255,0.1);
+    }
+
+    /* ── SCROLL REVEAL ── */
+    .reveal { opacity:0; transform:translateY(40px); transition:all 0.8s ease; }
+    .reveal.visible { opacity:1; transform:translateY(0); }
+  </style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+<div class="grid-bg"></div>
+<div class="scanlines"></div>
+
+<!-- ── NAVBAR ── -->
+<nav>
+  <div class="nav-logo">SAMUK_</div>
+  <ul class="nav-links">
+    <li><a href="#home"     class="active">Home</a></li>
+    <li><a href="#about">Chi Sono</a></li>
+    <li><a href="#projects">Projects</a></li>
+  </ul>
+</nav>
+
+<!-- ══════════════ HERO ══════════════ -->
+<section id="home">
+  <div class="card">
+    <img class="banner"
+      src="https://cdn.discordapp.com/banners/537220671026233344/a_4ae9b3161d0dfabb89a15e0242ad2a62.gif"
+      alt="banner" />
+
+    <div class="card-body">
+      <div class="avatar-wrap">
+        <div class="avatar-ring">
+          <img src="https://cdn.discordapp.com/avatars/537220671026233344/a_8f98bc462291d28d157016420a7d6180.gif" alt="Samuk"/>
+        </div>
+        <div class="status-dot"></div>
+      </div>
+
+      <div class="name">SAMUK</div>
+      <div class="tag">// developer &amp; maker //</div>
+      <div class="bio">"Stop yapping about OSINT when you talk with me little kiddo. &nbsp;<span style="color:var(--neon2)">1337</span>"</div>
+
+      <div class="divider"></div>
+
+      <a class="discord-btn" href="https://discord.com/users/537220671026233344" target="_blank" rel="noopener">
+        <svg width="20" height="15" viewBox="0 0 71 55" fill="none">
+          <path d="M60.1045 4.8978C55.5792 2.8214 50.7265 1.2916 45.6527 0.41542C45.5603 0.39851 45.468 0.44077 45.4204 0.52529C44.7963 1.6353 44.105 3.0834 43.6209 4.2216C38.1637 3.4046 32.7345 3.4046 27.3892 4.2216C26.905 3.0581 26.1886 1.6353 25.5617 0.52529C25.5141 0.44359 25.4218 0.40133 25.3294 0.41542C20.2584 1.2888 15.4057 2.8186 10.8776 4.8978C10.8384 4.9147 10.8048 4.9429 10.7825 4.9795C1.57795 18.7309 -0.943561 32.1443 0.293408 45.3914C0.299005 45.4562 0.335386 45.5182 0.385761 45.5576C6.45866 50.0174 12.3413 52.7249 18.1147 54.5195C18.2071 54.5477 18.305 54.5139 18.3638 54.4378C19.7295 52.5728 20.9469 50.6063 21.9907 48.5383C22.0523 48.4172 21.9935 48.2735 21.8676 48.2256C19.9366 47.4931 18.0979 46.6 16.3292 45.5858C16.1893 45.5041 16.1781 45.304 16.3068 45.2082C16.679 44.9293 17.0513 44.6391 17.4067 44.3461C17.471 44.2926 17.5606 44.2813 17.6362 44.3151C29.2558 49.6202 41.8354 49.6202 53.3179 44.3151C53.3935 44.2785 53.4831 44.2898 53.5502 44.3433C53.9057 44.6363 54.2779 44.9293 54.6529 45.2082C54.7816 45.304 54.7732 45.5041 54.6333 45.5858C52.8646 46.6197 51.0259 47.4931 49.0921 48.2228C48.9662 48.2707 48.9102 48.4172 48.9718 48.5383C50.038 50.6034 51.2554 52.5699 52.5959 54.435C52.6519 54.5139 52.7526 54.5477 52.845 54.5195C58.6464 52.7249 64.529 50.0174 70.6019 45.5576C70.6551 45.5182 70.6887 45.459 70.6943 45.3942C72.1747 30.0791 68.2147 16.7757 60.1968 4.9823C60.1772 4.9429 60.1437 4.9147 60.1045 4.8978ZM23.7259 37.3253C20.2276 37.3253 17.3451 34.1136 17.3451 30.1693C17.3451 26.225 20.1717 23.0133 23.7259 23.0133C27.308 23.0133 30.1626 26.2532 30.1066 30.1693C30.1066 34.1136 27.28 37.3253 23.7259 37.3253ZM47.3178 37.3253C43.8196 37.3253 40.9371 34.1136 40.9371 30.1693C40.9371 26.225 43.7636 23.0133 47.3178 23.0133C50.9 23.0133 53.7545 26.2532 53.6986 30.1693C53.6986 34.1136 50.9 37.3253 47.3178 37.3253Z" fill="white"/>
+        </svg>
+        ADD AS FRIEND
+      </a>
+
+      <!-- PLAYER -->
+      <div class="player">
+        <div class="player-top">
+          <div class="album-art" id="albumArt">🎵</div>
+          <div class="track-info">
+            <div class="track-name">Jocelyn Flores</div>
+            <div class="track-artist">XXXTentacion</div>
+          </div>
+          <button class="play-btn" id="playBtn" onclick="togglePlay()">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+        </div>
+        <div class="progress-wrap">
+          <span class="time" id="curTime">0:00</span>
+          <div class="progress-bar" id="progressBar" onclick="seek(event)">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <span class="time right" id="totTime">0:00</span>
+        </div>
+        <div class="vol-wrap">
+          <span class="vol-icon">🔈</span>
+          <input type="range" id="volSlider" min="0" max="1" step="0.01" value="0.6" oninput="setVol(this.value)">
+          <span class="vol-icon">🔊</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════ CHI SONO ══════════════ -->
+<section id="about">
+  <p class="section-title reveal">// PROFILO</p>
+  <h2 class="section-heading reveal">Chi Sono</h2>
+
+  <div class="about-grid">
+
+    <div class="about-card reveal" style="grid-column:1/-1">
+      <div class="about-card-icon">👾</div>
+      <div class="about-card-title">About Me</div>
+      <div class="about-card-text">
+        Conosco le persone meglio di quanto loro conoscano se stesse.<br><br>
+        Ho un <strong style="color:#fff">Raspberry Pi</strong> che non si spegne mai. Gira cose che non ti direi nemmeno se me lo chiedessi.
+        Passo le notti a deoffuscare binari che qualcuno pensava fossero al sicuro — non lo erano.
+        Il <strong style="color:var(--neon2)">reverse engineering</strong> non è un hobby, è un modo di vedere il mondo:
+        tutto ha un layer sotto, e sotto ancora, fino a quando non rimane solo la verità.<br><br>
+        La maggior parte della gente usa il software. <strong style="color:#fff">Io lo leggo.</strong><br>
+        E quello che leggo mi dice molto più di quanto tu voglia che io sappia.
+      </div>
+    </div>
+
+    <div class="about-card reveal">
+      <div class="about-card-icon">⚡</div>
+      <div class="about-card-title">Skills</div>
+      <div class="skills-wrap">
+        <span class="skill-tag">C / C++</span>
+        <span class="skill-tag">Embedded</span>
+        <span class="skill-tag">Python</span>
+        <span class="skill-tag">JavaScript</span>
+        <span class="skill-tag">PCB Design</span>
+        <span class="skill-tag">Git</span>
+        <span class="skill-tag">Linux</span>
+        <span class="skill-tag">Assembly</span>
+      </div>
+    </div>
+
+    <div class="about-card reveal">
+      <div class="about-card-icon">📡</div>
+      <div class="about-card-title">Expertise</div>
+      <div class="stat-row">
+        <div class="stat-label"><span>Embedded / Firmware</span><span>90%</span></div>
+        <div class="stat-bar"><div class="stat-fill" style="width:90%"></div></div>
+      </div>
+      <div class="stat-row">
+        <div class="stat-label"><span>Elettronica</span><span>85%</span></div>
+        <div class="stat-bar"><div class="stat-fill" style="width:85%"></div></div>
+      </div>
+      <div class="stat-row">
+        <div class="stat-label"><span>Software Dev</span><span>75%</span></div>
+        <div class="stat-bar"><div class="stat-fill" style="width:75%"></div></div>
+      </div>
+      <div class="stat-row">
+        <div class="stat-label"><span>Web / Frontend</span><span>60%</span></div>
+        <div class="stat-bar"><div class="stat-fill" style="width:60%"></div></div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ══════════════ PROJECTS ══════════════ -->
+<section id="projects">
+  <p class="section-title reveal">// PORTFOLIO</p>
+  <h2 class="section-heading reveal">My Projects</h2>
+
+  <div class="projects-grid">
+
+
+<div class="proj-card reveal">
+      <div class="proj-icon">🌾</div>
+      <span class="proj-lang">PYTHON / BOT</span>
+      <div class="proj-name">NitroFarmer</div>
+      <div class="proj-desc">Bot automatizzato per il farming di Discord Nitro. Sistema di account rotation, bypass captcha e gestione proxy.</div>
+      <div class="proj-links">
+        <a class="proj-link" href="#">GitHub</a>
+        <a class="proj-link" href="#">Dettagli</a>
+      </div>
+    </div>
+
+    <div class="proj-card reveal">
+      <div class="proj-icon">🎮</div>
+      <span class="proj-lang">C++ / IMGUI</span>
+      <div class="proj-name">Customized GUI</div>
+      <div class="proj-desc">Menu overlay custom per applicazioni. Rendering con ImGui, theming avanzato, hotkey system e injection tramite DLL.</div>
+      <div class="proj-links">
+        <a class="proj-link" href="#">GitHub</a>
+        <a class="proj-link" href="#">Dettagli</a>
+      </div>
+    </div>
+
+    <div class="proj-card reveal">
+      <div class="proj-icon">🤖</div>
+      <span class="proj-lang">PYTHON / AI</span>
+      <div class="proj-name">AI Cheats</div>
+      <div class="proj-desc">Sistema di assistenza AI basato su computer vision. Object detection real-time con YOLOv8, triggerbot e aimassist.</div>
+      <div class="proj-links">
+        <a class="proj-link" href="#">GitHub</a>
+        <a class="proj-link" href="#">Dettagli</a>
+      </div>
+    </div>
+
+    <div class="proj-card reveal">
+      <div class="proj-icon">🌐</div>
+      <span class="proj-lang">HTML / CSS / JS</span>
+      <div class="proj-name">Questo Sito</div>
+      <div class="proj-desc">Portfolio personale futuristico con animazioni, Discord integration e music player. Tutto in vanilla JS.</div>
+      <div class="proj-links">
+        <a class="proj-link" href="https://github.com/Samuk734" target="_blank">GitHub</a>
+        <a class="proj-link" href="#">Source</a>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<footer>
+  SAMUK734.GITHUB.IO &nbsp;&mdash;&nbsp; BUILT WITH &lt;3 &nbsp;&mdash;&nbsp; 2024
+</footer>
+
+<audio id="audio" src="XXXTENTACION - Jocelyn Flores (Audio).mp3" loop></audio>
+
+<script>
+// ── PARTICLES ──
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let W, H, particles = [];
+
+function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+resize(); window.addEventListener('resize', resize);
+
+class Particle {
+  constructor() { this.reset(); }
+  reset() {
+    this.x = Math.random()*W; this.y = Math.random()*H;
+    this.r = Math.random()*1.4+0.3;
+    this.vx = (Math.random()-.5)*.45; this.vy = (Math.random()-.5)*.45;
+    this.alpha = Math.random()*.55+0.1;
+    this.color = Math.random()>.5 ? '#b44fff' : '#00f0ff';
+  }
+  update() {
+    this.x+=this.vx; this.y+=this.vy;
+    if(this.x<0||this.x>W||this.y<0||this.y>H) this.reset();
+  }
+  draw() {
+    ctx.beginPath(); ctx.arc(this.x,this.y,this.r,0,Math.PI*2);
+    ctx.fillStyle=this.color; ctx.globalAlpha=this.alpha; ctx.fill();
+  }
+}
+
+for(let i=0;i<130;i++) particles.push(new Particle());
+
+function drawLines() {
+  for(let i=0;i<particles.length;i++)
+    for(let j=i+1;j<particles.length;j++){
+      const dx=particles[i].x-particles[j].x, dy=particles[i].y-particles[j].y;
+      const d=Math.sqrt(dx*dx+dy*dy);
+      if(d<100){
+        ctx.beginPath(); ctx.moveTo(particles[i].x,particles[i].y);
+        ctx.lineTo(particles[j].x,particles[j].y);
+        ctx.strokeStyle='#b44fff'; ctx.globalAlpha=(1-d/100)*.12;
+        ctx.lineWidth=.5; ctx.stroke();
+      }
+    }
+}
+
+function loop() {
+  ctx.clearRect(0,0,W,H);
+  particles.forEach(p=>{p.update();p.draw();});
+  drawLines(); requestAnimationFrame(loop);
+}
+loop();
+
+// ── NAVBAR ACTIVE ──
+const sections = document.querySelectorAll('section');
+const navLinks = document.querySelectorAll('.nav-links a');
+window.addEventListener('scroll', () => {
+  let cur = '';
+  sections.forEach(s => { if(window.scrollY >= s.offsetTop - 100) cur = s.id; });
+  navLinks.forEach(a => {
+    a.classList.toggle('active', a.getAttribute('href') === '#'+cur);
+  });
+});
+
+// ── SCROLL REVEAL ──
+const reveals = document.querySelectorAll('.reveal');
+const ro = new IntersectionObserver(entries => {
+  entries.forEach(e => { if(e.isIntersecting) { e.target.classList.add('visible'); ro.unobserve(e.target); } });
+}, { threshold: 0.1 });
+reveals.forEach(r => ro.observe(r));
+
+// ── MUSIC PLAYER ──
+const audio   = document.getElementById('audio');
+const playBtn = document.getElementById('playBtn');
+const albumArt= document.getElementById('albumArt');
+const fill    = document.getElementById('progressFill');
+const curTime = document.getElementById('curTime');
+const totTime = document.getElementById('totTime');
+
+audio.volume = 0.6;
+const PLAY  = `<svg width="13" height="13" viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z"/></svg>`;
+const PAUSE = `<svg width="13" height="13" viewBox="0 0 24 24" fill="white"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>`;
+
+const fmt = s => { const m=Math.floor(s/60), sec=Math.floor(s%60); return m+':'+(sec<10?'0':'')+sec; };
+
+function togglePlay() {
+  audio.paused ? audio.play().catch(()=>{}) : audio.pause();
+}
+audio.addEventListener('play',  () => { playBtn.innerHTML=PAUSE; albumArt.classList.add('playing'); });
+audio.addEventListener('pause', () => { playBtn.innerHTML=PLAY;  albumArt.classList.remove('playing'); });
+audio.addEventListener('timeupdate', () => {
+  if(!audio.duration) return;
+  fill.style.width = (audio.currentTime/audio.duration*100)+'%';
+  curTime.textContent = fmt(audio.currentTime);
+});
+audio.addEventListener('loadedmetadata', () => { totTime.textContent = fmt(audio.duration); });
+
+function seek(e) {
+  const bar=document.getElementById('progressBar'), rect=bar.getBoundingClientRect();
+  audio.currentTime = ((e.clientX-rect.left)/rect.width)*audio.duration;
+}
+function setVol(v) { audio.volume=v; }
+</script>
+</body>
+</html>
